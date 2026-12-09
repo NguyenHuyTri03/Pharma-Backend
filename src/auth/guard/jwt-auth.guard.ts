@@ -22,12 +22,24 @@ export class JwtAuthGuard implements CanActivate {
             throw new UnauthorizedException('Token required');
         }
 
+        let payload: Record<string, unknown>;
         try {
-            const payload = await this.jwtService.verifyAsync(token);
-            request.user = payload;
-            return true;
+            payload = await this.jwtService.verifyAsync(token);
         } catch {
             throw new UnauthorizedException('Invalid or expired token');
         }
+
+        const accountId = Number(payload.sub ?? payload.id);
+        if (!Number.isSafeInteger(accountId) || accountId <= 0) {
+            throw new UnauthorizedException(
+                'Token does not contain a valid account ID',
+            );
+        }
+
+        request.user = {
+            ...payload,
+            id: accountId,
+        };
+        return true;
     }
 }

@@ -3,6 +3,7 @@ import {
     Post,
     Body,
 } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
@@ -13,12 +14,12 @@ export class AuthController {
     constructor(private authService: AuthService) { }
 
     @Post('register')
-    register(@Body() dto: RegisterDto) {
+    async register(@Body() dto: RegisterDto) {
         return this.authService.register(dto);
     }
 
     @Post('login')
-    login(@Body() dto: LoginDto) {
+    async login(@Body() dto: LoginDto) {
         return this.authService.login(dto);
     }
 }

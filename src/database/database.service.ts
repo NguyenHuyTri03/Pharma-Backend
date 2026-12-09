@@ -31,6 +31,37 @@ export class DatabaseService implements OnModuleDestroy {
         return results;
     }
 
+    async queryAsUser(
+        sql: string,
+        params: any[],
+        userId: number,
+    ) {
+        const connection = await this.pool.getConnection();
+        let transactionStarted = false;
+
+        try {
+            await connection.beginTransaction();
+            transactionStarted = true;
+            await connection.query('SET @current_user_id = ?', [userId]);
+
+            const [results] = await connection.execute(sql, params);
+            await connection.commit();
+            transactionStarted = false;
+            return results;
+        } catch (error) {
+            if (transactionStarted) {
+                await connection.rollback();
+            }
+            throw error;
+        } finally {
+            try {
+                await connection.query('SET @current_user_id = NULL');
+            } finally {
+                connection.release();
+            }
+        }
+    }
+
     async onModuleDestroy() {
         await this.pool.end();
     }

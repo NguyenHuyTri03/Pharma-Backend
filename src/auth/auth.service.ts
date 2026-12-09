@@ -32,7 +32,7 @@ export class AuthService {
                 message: 'User registered successfully',
             };
         } catch (error) {
-            if (error.code === 'ER_DUP_ENTRY') {
+            if (error === 'ER_DUP_ENTRY') {
                 throw new ConflictException('Email already exists');
             }
 
@@ -42,8 +42,8 @@ export class AuthService {
 
     async login(dto: LoginDto) {
         const users: any = await this.database.query(
-            'SELECT * FROM accounts WHERE id = ?',
-            [dto.userid],
+            'SELECT a.id, a.username, a.password, e.full_name AS employee_name, p.position_code FROM accounts a JOIN employees e ON e.id = a.employee_id JOIN `position` p ON p.position_id = e.position_id WHERE a.username = ?',
+            [dto.username],
         );
 
         const user = users[0];
@@ -63,12 +63,16 @@ export class AuthService {
 
         const token = await this.jwtService.signAsync({
             sub: user.id,
-            email: user.email,
+            username: user.username,
+            employee_name: user.employee_name,
+            position_code: user.position_code,
         });
 
         return {
             message: 'Login successful',
             access_token: token,
+            employee_name: user.employee_name,
+            position_code: user.position_code,
         };
     }
 }

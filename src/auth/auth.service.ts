@@ -61,6 +61,12 @@ export class AuthService {
             throw new UnauthorizedException('Invalid credentials');
         }
 
+        await this.database.queryAsUser(
+            'UPDATE accounts SET last_login_time = CURRENT_TIMESTAMP WHERE id = ?',
+            [user.id],
+            user.id,
+        );
+
         const token = await this.jwtService.signAsync({
             sub: user.id,
             username: user.username,

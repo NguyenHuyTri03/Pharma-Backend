@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../../auth/guard/jwt-auth.guard';
 import {
     PositionAccessGuard,
     RequirePositionCapability,
+    RequireFeaturePermission,
 } from '../../auth/guard/position-access.guard';
 
 @Controller('batches')
@@ -15,11 +16,13 @@ export class BatchesController extends BaseTemplateController {
     }
 
     @Get('count')
+    @RequireFeaturePermission('batches', 'view')
     countAll() {
         return this.countRecords('batches');
     }
 
     @Get('expiry-details')
+    @RequireFeaturePermission('batches', 'view')
     async checkExpiryDetails() {
         return await this.databaseService.query(
             `select b.*, datediff(expiry_date, curdate()) remaining_days, m.name med_name from batches b inner join medicines m on m.id = b.medicine_id where datediff(expiry_date, curdate()) <= 60`
@@ -27,6 +30,7 @@ export class BatchesController extends BaseTemplateController {
     }
 
     @Get('expiry-check')
+    @RequireFeaturePermission('batches', 'view')
     checkExpiryCount() {
         return this.countByQuery(
             `select count(*) total from batches b inner join medicines m on m.id = b.medicine_id where datediff(expiry_date, curdate()) <= 60`,
@@ -34,6 +38,7 @@ export class BatchesController extends BaseTemplateController {
     }
 
     @Get()
+    @RequireFeaturePermission('batches', 'view')
     getAllBatches() {
         return this.getAll('batches');
     }
@@ -44,7 +49,7 @@ export class BatchesController extends BaseTemplateController {
     }
 
     @Post()
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('batches', 'create')
     createBatch(@Body() body: any, @Req() req: any) {
         return this.create('CREATE_BATCH', [
             body.medicine_id,
@@ -57,7 +62,7 @@ export class BatchesController extends BaseTemplateController {
     }
 
     @Put(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('batches', 'edit')
     updateBatch(
         @Param('id', ParseIntPipe) id: number,
         @Body() body: any,
@@ -81,7 +86,7 @@ export class BatchesController extends BaseTemplateController {
     }
 
     @Delete(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('batches', 'delete')
     deleteBatch(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,

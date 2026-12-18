@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../../auth/guard/jwt-auth.guard';
 import {
     PositionAccessGuard,
     RequirePositionCapability,
+    RequireFeaturePermission,
 } from '../../auth/guard/position-access.guard';
 
 @Controller('contracts')
@@ -15,6 +16,7 @@ export class ContractsController extends BaseTemplateController {
     }
 
     @Get()
+    @RequireFeaturePermission('contracts', 'view')
     getAllContracts() {
         return this.getAll('contracts');
     }
@@ -25,7 +27,7 @@ export class ContractsController extends BaseTemplateController {
     }
 
     @Post()
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('contracts', 'create')
     createContract(@Body() body: any, @Req() req: any) {
         return this.create('CREATE_CONTRACT', [
             body.supplier_id,
@@ -38,7 +40,7 @@ export class ContractsController extends BaseTemplateController {
     }
 
     @Put(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('contracts', 'edit')
     updateContract(
         @Param('id', ParseIntPipe) id: number,
         @Body() body: any,
@@ -62,7 +64,7 @@ export class ContractsController extends BaseTemplateController {
     }
 
     @Delete(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('contracts', 'delete')
     deleteContract(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,

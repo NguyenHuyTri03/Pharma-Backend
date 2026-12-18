@@ -42,7 +42,7 @@ export class AuthService {
 
     async login(dto: LoginDto) {
         const users: any = await this.database.query(
-            'SELECT a.id, a.username, a.password, e.full_name AS employee_name, p.position_code FROM accounts a JOIN employees e ON e.id = a.employee_id JOIN `position` p ON p.position_id = e.position_id WHERE a.username = ?',
+            'SELECT a.id, a.username, a.password, e.full_name AS employee_name, COALESCE(pp.position_id, p.position_id) AS role_id, COALESCE(pp.position_code, p.position_code) AS position_code FROM accounts a JOIN employees e ON e.id = a.employee_id JOIN `position` p ON p.position_id = e.position_id LEFT JOIN `position` pp ON pp.position_id = a.permission_id WHERE a.username = ?',
             [dto.username],
         );
 
@@ -72,6 +72,7 @@ export class AuthService {
             username: user.username,
             employee_name: user.employee_name,
             position_code: user.position_code,
+            role_id: user.role_id,
         });
 
         return {

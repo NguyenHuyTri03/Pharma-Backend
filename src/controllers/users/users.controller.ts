@@ -20,6 +20,7 @@ import { JwtAuthGuard } from '../../auth/guard/jwt-auth.guard';
 import {
     PositionAccessGuard,
     RequirePositionCapability,
+    RequireFeaturePermission,
 } from '../../auth/guard/position-access.guard';
 import * as bcrypt from 'bcrypt';
 
@@ -51,6 +52,7 @@ export class UsersController {
     }
 
     @Get(':id')
+    @RequireFeaturePermission('accounts', 'view')
     async getUser(@Param('id', ParseIntPipe) id: number) {
         const result = await this.DatabaseService.query(
             'SELECT ID AS id, EMPLOYEE_ID AS employee_id, USERNAME AS username, PERMISSION_ID AS permission_id, LAST_LOGIN_TIME AS last_login_time FROM ACCOUNTS WHERE ID = ?',
@@ -65,6 +67,7 @@ export class UsersController {
     }
 
     @Get('')
+    @RequireFeaturePermission('accounts', 'view')
     async getAllUsers() {
         const result = await this.DatabaseService.query(
             'SELECT ID AS id, EMPLOYEE_ID AS employee_id, USERNAME AS username, PERMISSION_ID AS permission_id, LAST_LOGIN_TIME AS last_login_time FROM ACCOUNTS'
@@ -74,8 +77,11 @@ export class UsersController {
     }
 
     @Post()
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('accounts', 'create')
     async createUser(@Body() body: UserCreateBody, @Req() req: any) {
+        if (body.permission_id !== undefined && body.permission_id !== null) {
+            await this.validatePermissionRole(body.permission_id);
+        }
         const positionCode = await this.getEmployeePositionCode(body.employee_id);
         const hashedPassword = await bcrypt.hash(body.password, 12);
 
@@ -107,7 +113,7 @@ export class UsersController {
     }
 
     @Put(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('accounts', 'edit')
     async updateUser(
         @Param('id', ParseIntPipe) id: number,
         @Body() body: UserUpdateBody,
@@ -119,6 +125,9 @@ export class UsersController {
         );
         if ((existingUser as any[]).length === 0) {
             throw new NotFoundException('User not found');
+        }
+        if (body.permission_id !== undefined && body.permission_id !== null) {
+            await this.validatePermissionRole(body.permission_id);
         }
 
         const assignments: string[] = [];
@@ -150,7 +159,7 @@ export class UsersController {
     }
 
     @Delete(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('accounts', 'delete')
     async deleteUser(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,
@@ -165,6 +174,16 @@ export class UsersController {
             message: 'User deleted',
             affectedRows: (result as any).affectedRows
         };
+    }
+
+    private async validatePermissionRole(permissionId: number): Promise<void> {
+        const rows = await this.DatabaseService.query(
+            'SELECT position_id FROM `position` WHERE position_id = ?',
+            [permissionId],
+        );
+        if (!Array.isArray(rows) || rows.length === 0) {
+            throw new BadRequestException('Invalid role');
+        }
     }
 
     private async getEmployeePositionCode(employeeId: number): Promise<string> {

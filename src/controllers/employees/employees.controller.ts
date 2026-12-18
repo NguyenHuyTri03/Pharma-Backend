@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../../auth/guard/jwt-auth.guard';
 import {
     PositionAccessGuard,
     RequirePositionCapability,
+    RequireFeaturePermission,
 } from '../../auth/guard/position-access.guard';
 
 @Controller('employees')
@@ -33,7 +34,7 @@ export class EmployeesController extends BaseTemplateController {
     }
 
     @Post()
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('employees', 'create')
     createEmployee(@Body() body: any, @Req() req: any) {
         return this.create('CREATE_EMPLOYEE', [
             body.full_name,
@@ -47,7 +48,7 @@ export class EmployeesController extends BaseTemplateController {
     }
 
     @Put(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('employees', 'edit')
     updateEmployee(
         @Param('id', ParseIntPipe) id: number,
         @Body() body: any,
@@ -72,7 +73,7 @@ export class EmployeesController extends BaseTemplateController {
     }
 
     @Delete(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('employees', 'delete')
     deleteEmployee(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,

@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../../auth/guard/jwt-auth.guard';
 import {
     PositionAccessGuard,
     RequirePositionCapability,
+    RequireFeaturePermission,
 } from '../../auth/guard/position-access.guard';
 
 @Controller('termination-slips')
@@ -32,7 +33,7 @@ export class TerminationSlipsController extends BaseTemplateController {
     }
 
     @Post()
-    @RequirePositionCapability('manageSlips')
+    @RequireFeaturePermission('termination_slips', 'create')
     createTerminationSlip(@Body() body: any, @Req() req: any) {
         return this.create('CREATE_TERMINATION_SLIP', [
             body.employee_account_id,
@@ -46,7 +47,7 @@ export class TerminationSlipsController extends BaseTemplateController {
     }
 
     @Put(':id')
-    @RequirePositionCapability('manageSlips')
+    @RequireFeaturePermission('termination_slips', 'edit')
     updateTerminationSlip(
         @Param('id', ParseIntPipe) id: number,
         @Body() body: any,
@@ -84,7 +85,7 @@ export class TerminationSlipsController extends BaseTemplateController {
     }
 
     @Delete(':id')
-    @RequirePositionCapability('manageSlips')
+    @RequireFeaturePermission('termination_slips', 'delete')
     deleteTerminationSlip(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,

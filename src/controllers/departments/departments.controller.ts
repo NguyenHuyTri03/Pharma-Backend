@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../../auth/guard/jwt-auth.guard';
 import {
     PositionAccessGuard,
     RequirePositionCapability,
+    RequireFeaturePermission,
 } from '../../auth/guard/position-access.guard';
 
 @Controller('departments')
@@ -28,7 +29,7 @@ export class DepartmentsController extends BaseTemplateController {
     }
 
     @Post()
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('departments', 'create')
     createDepartment(@Body() body: any, @Req() req: any) {
         return this.create('CREATE_DEPARTMENT', [
             body.name,
@@ -38,7 +39,7 @@ export class DepartmentsController extends BaseTemplateController {
     }
 
     @Put(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('departments', 'edit')
     updateDepartment(
         @Param('id', ParseIntPipe) id: number,
         @Body() body: any,
@@ -59,7 +60,7 @@ export class DepartmentsController extends BaseTemplateController {
     }
 
     @Delete(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('departments', 'delete')
     deleteDepartment(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,

@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../../auth/guard/jwt-auth.guard';
 import {
     PositionAccessGuard,
     RequirePositionCapability,
+    RequireFeaturePermission,
 } from '../../auth/guard/position-access.guard';
 
 @Controller('export-slips')
@@ -28,7 +29,7 @@ export class ExportSlipsController extends BaseTemplateController {
     }
 
     @Post()
-    @RequirePositionCapability('manageSlips')
+    @RequireFeaturePermission('export_slips', 'create')
     createExportSlip(@Body() body: any, @Req() req: any) {
         return this.create('CREATE_EXPORT_SLIP', [
             body.employee_account_id,
@@ -42,7 +43,7 @@ export class ExportSlipsController extends BaseTemplateController {
     }
 
     @Put(':id')
-    @RequirePositionCapability('manageSlips')
+    @RequireFeaturePermission('export_slips', 'edit')
     updateExportSlip(
         @Param('id', ParseIntPipe) id: number,
         @Body() body: any,
@@ -76,7 +77,7 @@ export class ExportSlipsController extends BaseTemplateController {
     }
 
     @Delete(':id')
-    @RequirePositionCapability('manageSlips')
+    @RequireFeaturePermission('export_slips', 'delete')
     deleteExportSlip(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,

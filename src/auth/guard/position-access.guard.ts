@@ -10,12 +10,19 @@ import { Reflector } from '@nestjs/core';
 import { DatabaseService } from '../../database/database.service';
 
 export type PositionCapability = 'manageAll' | 'manageSlips';
+export type PositionAction = 'view' | 'create' | 'edit' | 'delete' | 'approve_confirm';
 
 const POSITION_CAPABILITY = 'position_capability';
+const FEATURE_PERMISSION = 'feature_permission';
 
 export const RequirePositionCapability = (
     capability: PositionCapability,
 ) => SetMetadata(POSITION_CAPABILITY, capability);
+
+export const RequireFeaturePermission = (
+    feature: string,
+    action: PositionAction,
+) => SetMetadata(FEATURE_PERMISSION, { feature, action });
 
 @Injectable()
 export class PositionAccessGuard implements CanActivate {
@@ -25,20 +32,27 @@ export class PositionAccessGuard implements CanActivate {
     ) { }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
+        const featurePermission = this.reflector.getAllAndOverride<{
+            feature: string;
+            action: PositionAction;
+        }>(FEATURE_PERMISSION, [context.getHandler(), context.getClass()]);
+
         const capability = this.reflector.getAllAndOverride<PositionCapability>(
             POSITION_CAPABILITY,
             [context.getHandler(), context.getClass()],
         );
-        if (!capability) return true;
 
         const request = context.switchToHttp().getRequest();
         const accountId = request.user?.id;
         const rows = await this.databaseService.query(
-            'SELECT p.position_code FROM accounts a JOIN employees e ON e.id = a.employee_id JOIN `position` p ON p.position_id = e.position_id WHERE a.id = ?',
+            'SELECT COALESCE(pp.position_id, ep.position_id) AS role_id, COALESCE(pp.position_code, ep.position_code) AS position_code FROM accounts a JOIN employees e ON e.id = a.employee_id JOIN `position` ep ON ep.position_id = e.position_id LEFT JOIN `position` pp ON pp.position_id = a.permission_id WHERE a.id = ?',
             [accountId],
         );
         const positionCode = Array.isArray(rows)
             ? (rows[0] as { position_code?: string } | undefined)?.position_code
+            : undefined;
+        const roleId = Array.isArray(rows)
+            ? (rows[0] as { role_id?: number } | undefined)?.role_id
             : undefined;
 
         if (!positionCode) {
@@ -49,9 +63,41 @@ export class PositionAccessGuard implements CanActivate {
 
         request.user.positionCode = positionCode;
 
+        if (featurePermission && roleId) {
+            const action = featurePermission.action === 'edit'
+                && request.body
+                && Object.prototype.hasOwnProperty.call(request.body, 'status')
+                && Number(request.body.status) !== 0
+                ? 'approve_confirm'
+                : featurePermission.action;
+            const permissionRows = await this.databaseService.query(
+                'SELECT allowed FROM role_permissions WHERE role_id = ? AND feature_key = ? AND action_key = ?',
+                [roleId, featurePermission.feature, action],
+            );
+            if (
+                Array.isArray(permissionRows)
+                && permissionRows.length > 0
+                && Number((permissionRows[0] as { allowed: number }).allowed) === 1
+            ) {
+                return true;
+            }
+            throw new ForbiddenException(
+                'Người dùng không đủ quyền truy cập',
+            );
+        }
+
+        if (!capability) return true;
+
         const isManagerOrAdmin = positionCode === 'AD' || positionCode === 'MG';
         const isSlipManager = capability === 'manageSlips'
             && positionCode === 'SE';
+        const isContractManagerImportDetail = capability === 'manageSlips'
+            && positionCode === 'CM'
+            && request.body
+            && (
+                request.body.import_slip_id !== null
+                && request.body.import_slip_id !== undefined
+            );
 
         if (
             positionCode === 'SE'
@@ -65,9 +111,9 @@ export class PositionAccessGuard implements CanActivate {
             );
         }
 
-        if (!isManagerOrAdmin && !isSlipManager) {
+        if (!isManagerOrAdmin && !isSlipManager && !isContractManagerImportDetail) {
             throw new ForbiddenException(
-                'Your position cannot manage this resource',
+                'Không đủ quyền quản lý',
             );
         }
 

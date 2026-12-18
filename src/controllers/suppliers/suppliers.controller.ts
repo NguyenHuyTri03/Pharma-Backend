@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../../auth/guard/jwt-auth.guard';
 import {
     PositionAccessGuard,
     RequirePositionCapability,
+    RequireFeaturePermission,
 } from '../../auth/guard/position-access.guard';
 
 @Controller('suppliers')
@@ -28,7 +29,7 @@ export class SuppliersController extends BaseTemplateController {
     }
 
     @Post()
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('suppliers', 'create')
     createSupplier(@Body() body: any, @Req() req: any) {
         return this.create('CREATE_SUPPLIER', [
             body.name,
@@ -38,7 +39,7 @@ export class SuppliersController extends BaseTemplateController {
     }
 
     @Put(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('suppliers', 'edit')
     updateSupplier(
         @Param('id', ParseIntPipe) id: number,
         @Body() body: any,
@@ -59,7 +60,7 @@ export class SuppliersController extends BaseTemplateController {
     }
 
     @Delete(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('suppliers', 'delete')
     deleteSupplier(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,

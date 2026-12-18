@@ -9,6 +9,7 @@ import { JwtAuthGuard } from '../../auth/guard/jwt-auth.guard';
 import {
     PositionAccessGuard,
     RequirePositionCapability,
+    RequireFeaturePermission,
 } from '../../auth/guard/position-access.guard';
 
 @Controller('medicines')
@@ -19,11 +20,13 @@ export class MedicinesController extends BaseTemplateController {
     }
 
     @Get('count')
+    @RequireFeaturePermission('medicines', 'view')
     countAll() {
         return this.countRecords('medicines');
     }
 
     @Get()
+    @RequireFeaturePermission('medicines', 'view')
     getAllMedicines() {
         return this.getAll('medicines');
     }
@@ -34,7 +37,7 @@ export class MedicinesController extends BaseTemplateController {
     }
 
     @Post()
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('medicines', 'create')
     createMedicine(@Body() body: any, @Req() req: any) {
 
         return this.create('CREATE_MEDICINE', [
@@ -51,7 +54,7 @@ export class MedicinesController extends BaseTemplateController {
     }
 
     @Put(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('medicines', 'edit')
     updateMedicine(
         @Param('id', ParseIntPipe) id: number,
         @Body() body: any,
@@ -78,7 +81,7 @@ export class MedicinesController extends BaseTemplateController {
     }
 
     @Delete(':id')
-    @RequirePositionCapability('manageAll')
+    @RequireFeaturePermission('medicines', 'delete')
     deleteMedicine(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,

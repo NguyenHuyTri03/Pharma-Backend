@@ -6,6 +6,7 @@ import {
     Get,
     ConflictException,
     NotFoundException,
+    UnauthorizedException,
     Param,
     ParseIntPipe,
     Post,
@@ -49,6 +50,43 @@ export class UsersController {
     ) {
         const positionCode = await this.getEmployeePositionCode(employeeId);
         return { username: await this.generateAvailableUsername(positionCode) };
+    }
+
+    @Get('slip-options')
+    @RequireFeaturePermission('import_slips', 'view')
+    async getSlipOptions() {
+        const result = await this.DatabaseService.query(
+            'SELECT id, username FROM accounts ORDER BY id',
+        );
+        return result;
+    }
+
+    @Get('manager-slip-options')
+    @RequireFeaturePermission('import_slips', 'view')
+    async getManagerSlipOptions() {
+        const result = await this.DatabaseService.query(
+            `SELECT a.id, a.username
+             FROM accounts a
+             JOIN employees e ON e.id = a.employee_id
+             JOIN position ep ON ep.position_id = e.position_id
+             LEFT JOIN position pp ON pp.position_id = a.permission_id
+             WHERE COALESCE(pp.position_id, ep.position_id) IN (
+                 SELECT DISTINCT role_id
+                 FROM role_permissions
+                 WHERE feature_key = 'accounts'
+                   AND action_key = 'view'
+                   AND allowed = 1
+             )
+             AND COALESCE(pp.position_id, ep.position_id) IN (
+                 SELECT DISTINCT role_id
+                 FROM role_permissions
+                 WHERE feature_key IN ('import_slips', 'export_slips', 'termination_slips')
+                   AND action_key = 'approve_confirm'
+                   AND allowed = 1
+             )
+             ORDER BY a.id`,
+        );
+        return result;
     }
 
     @Get(':id')
@@ -164,6 +202,33 @@ export class UsersController {
         @Param('id', ParseIntPipe) id: number,
         @Req() req: any,
     ) {
+        const existingUser = await this.DatabaseService.query(
+            'SELECT ID FROM ACCOUNTS WHERE ID = ?',
+            [id],
+        );
+        if ((existingUser as any[]).length === 0) {
+            throw new NotFoundException('User not found');
+        }
+
+        if (
+            !Number.isSafeInteger(req.user?.id)
+            || req.user.id <= 0
+        ) {
+            throw new UnauthorizedException(
+                'Invalid or missing user ID',
+            );
+        }
+
+        const actor = await this.DatabaseService.query(
+            'SELECT ID FROM ACCOUNTS WHERE ID = ?',
+            [req.user.id],
+        );
+        if ((actor as any[]).length === 0) {
+            throw new UnauthorizedException(
+                'Invalid or missing user ID',
+            );
+        }
+
         const result = await this.DatabaseService.queryAsUser(
             'DELETE FROM ACCOUNTS WHERE id = ?',
             [id],

@@ -2,7 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { DatabaseService } from '../database/database.service';
 import { JwtService } from '@nestjs/jwt';
-import { UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 
 jest.mock('bcrypt', () => ({
@@ -79,5 +82,58 @@ describe('AuthService', () => {
     })).rejects.toBeInstanceOf(UnauthorizedException);
 
     expect(database.queryAsUser).not.toHaveBeenCalled();
+  });
+
+  it('changes the password after verifying the current password', async () => {
+    database.query.mockResolvedValue([{
+      id: 7,
+      password: 'hashed-current-password',
+    }]);
+    database.queryAsUser.mockResolvedValue({ affectedRows: 1 });
+    jest.mocked(bcrypt.compare).mockResolvedValue(true);
+    jest.mocked(bcrypt.hash).mockResolvedValue('hashed-new-password');
+
+    const result = await service.changePassword(7, {
+      currentPassword: 'current-password',
+      newPassword: 'new-password',
+      confirmPassword: 'new-password',
+    });
+
+    expect(bcrypt.compare).toHaveBeenCalledWith(
+      'current-password',
+      'hashed-current-password',
+    );
+    expect(database.queryAsUser).toHaveBeenCalledWith(
+      'UPDATE accounts SET password = ? WHERE id = ?',
+      ['hashed-new-password', 7],
+      7,
+    );
+    expect(result.message).toBe('Mật khẩu đổi thành công');
+  });
+
+  it('rejects an incorrect current password', async () => {
+    database.query.mockResolvedValue([{
+      id: 7,
+      password: 'hashed-current-password',
+    }]);
+    jest.mocked(bcrypt.compare).mockResolvedValue(false);
+
+    await expect(service.changePassword(7, {
+      currentPassword: 'wrong-password',
+      newPassword: 'new-password',
+      confirmPassword: 'new-password',
+    })).rejects.toBeInstanceOf(UnauthorizedException);
+
+    expect(database.queryAsUser).not.toHaveBeenCalled();
+  });
+
+  it('rejects mismatched password confirmation', async () => {
+    await expect(service.changePassword(7, {
+      currentPassword: 'current-password',
+      newPassword: 'new-password',
+      confirmPassword: 'different-password',
+    })).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(database.query).not.toHaveBeenCalled();
   });
 });

@@ -20,6 +20,7 @@ import { SuppliersController } from './controllers/suppliers/suppliers.controlle
 import { TerminationSlipsController } from './controllers/termination-slips/termination-slips.controller';
 import { PositionsController } from './controllers/positions/positions.controller';
 import { PositionAccessGuard } from './auth/guard/position-access.guard';
+import { DashboardController } from './controllers/dashboard/dashboard.controller';
 
 @Module({
   imports: [
@@ -29,7 +30,7 @@ import { PositionAccessGuard } from './auth/guard/position-access.guard';
     DatabaseModule,
     AuthModule,
   ],
-  controllers: [AppController, DatabaseController, UsersController, MedicinesController, DepartmentsController, EmployeesController, BaseTemplateController, BatchesController, ContractsController, ExportSlipsController, ImportSlipsController, SlipDetailsController, SuppliersController, TerminationSlipsController, PositionsController],
+  controllers: [AppController, DatabaseController, UsersController, MedicinesController, DepartmentsController, EmployeesController, BaseTemplateController, BatchesController, ContractsController, ExportSlipsController, ImportSlipsController, SlipDetailsController, SuppliersController, TerminationSlipsController, PositionsController, DashboardController],
   providers: [AppService, JwtAuthGuard, PositionAccessGuard],
 })
 export class AppModule { }

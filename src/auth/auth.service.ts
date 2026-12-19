@@ -2,6 +2,7 @@ import {
     Injectable,
     ConflictException,
     UnauthorizedException,
+    BadRequestException,
 } from '@nestjs/common';
 
 import { DatabaseService } from '../database/database.service';
@@ -10,6 +11,7 @@ import * as bcrypt from 'bcrypt';
 
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class AuthService {
@@ -81,5 +83,43 @@ export class AuthService {
             employee_name: user.employee_name,
             position_code: user.position_code,
         };
+    }
+
+    async changePassword(accountId: number, dto: ChangePasswordDto) {
+        if (dto.newPassword !== dto.confirmPassword) {
+            throw new BadRequestException('Password confirmation does not match');
+        }
+        if (dto.newPassword === dto.currentPassword) {
+            throw new BadRequestException(
+                'New password must be different from the current password',
+            );
+        }
+
+        const accounts: any = await this.database.query(
+            'SELECT id, password FROM accounts WHERE id = ?',
+            [accountId],
+        );
+        const account = accounts[0];
+
+        if (!account) {
+            throw new UnauthorizedException('Account not found');
+        }
+
+        const passwordMatches = await bcrypt.compare(
+            dto.currentPassword,
+            account.password,
+        );
+        if (!passwordMatches) {
+            throw new UnauthorizedException('Current password is incorrect');
+        }
+
+        const hashedPassword = await bcrypt.hash(dto.newPassword, 12);
+        await this.database.queryAsUser(
+            'UPDATE accounts SET password = ? WHERE id = ?',
+            [hashedPassword, accountId],
+            accountId,
+        );
+
+        return { message: 'Mật khẩu đổi thành công' };
     }
 }

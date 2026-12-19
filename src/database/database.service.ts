@@ -36,6 +36,10 @@ export class DatabaseService implements OnModuleDestroy {
         params: any[],
         userId: number,
     ) {
+        if (!Number.isSafeInteger(userId) || userId <= 0) {
+            throw new Error('Invalid or missing user ID');
+        }
+
         const connection = await this.pool.getConnection();
         let transactionStarted = false;
 

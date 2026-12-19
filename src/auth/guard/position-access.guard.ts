@@ -64,6 +64,10 @@ export class PositionAccessGuard implements CanActivate {
         request.user.positionCode = positionCode;
 
         if (featurePermission && roleId) {
+            if (featurePermission.action === 'view') {
+                return true;
+            }
+
             const action = featurePermission.action === 'edit'
                 && request.body
                 && Object.prototype.hasOwnProperty.call(request.body, 'status')
